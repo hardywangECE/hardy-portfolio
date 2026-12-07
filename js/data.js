@@ -79,8 +79,8 @@ export const projects = [
     id: "radar-node",
     name: "Automotive mmWave Radar Node",
     status: "In progress",
-    thumb: "assets/img/radar-loop-bode.png",
-    thumbPosition: "center 28%",
+    thumb: "assets/img/radar-ltspice-bode.png",
+    thumbPosition: "center 50%",
     tool: "Altium Designer",
     dates: "Oct 2026 – Present",
     summary:
