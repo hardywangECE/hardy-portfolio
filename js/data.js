@@ -371,6 +371,49 @@ export const projects = [
       "Validated the board with continuity checks before power-up, functional testing under load on a bench supply, and measured diode forward-voltage drop against datasheet spec to confirm component selection.",
     ],
     tags: ["Altium Designer", "Power Electronics", "Connector Design", "Bench Validation"],
+    // Written up from the DR0 design review doc.
+    deepDive: [
+      {
+        title: "Purpose and scope",
+        items: [
+          "<strong>Purpose.</strong> Redesign the fan PCB that supplies and controls power to the driver fan and regulates the intensity the fan spins at.",
+          "<strong>The problem.</strong> The current Brightside fan board has a potentiometer along with a 555 timer generating PWM (pulse width modulation) with varying duty cycles, which changes the intensity of the fan speed. The new board is simplified down to remove those components and set the fan to max intensity (100% duty cycle) for a smaller fan, since most drivers commonly set it there anyway.",
+          "<strong>Scope.</strong> Research and analyze the current fan PCB to understand its operation and the components used to build it (especially the 555 timer and the potentiometer, and their role in regulating fan speed). Evaluate the energy requirements and research how to deliver max fan intensity in a way that is efficient and safe. Component selection comes down to finding safety components that ensure the longevity of the design, to accompany the diode on the fan that protects the MOSFET from voltage spikes, along with any other components needed.",
+        ],
+      },
+      {
+        title: "Requirements",
+        items: [
+          "<strong>Sized to fit on top of the new fan.</strong> This keeps the wiring from the board to the fan easy. It needs the fan's dimensions (specifically its length and height) and a component configuration that fits a realistic board size. I minimize the board through efficient wiring and component placement, using the new fan's dimensions as the size limit.",
+          "<strong>Longevity of the design and components.</strong> The board has to be relied on for a long time without needing to be fixed or replaced. That takes well-rated components and a circuit with solid protection (diodes and other components), and I look for faults in the design and component use.",
+          "<strong>40 to 80°C.</strong> The board has to be relied on in competition conditions without needing a fix, so its components must be rated for that external temperature without losing significant performance. I check each component's datasheet against the heat.",
+          "<strong>Energy efficiency.</strong> I want to drain the smaller external battery as little as possible, so I look for well-rated components with low power dissipation and a circuit that leaves little to no room for significant energy loss. I check the efficiency ratings in the datasheets and, where possible, run simulations of the overall power dissipation.",
+          "<strong>Feed the right voltage to hold the fan at max intensity.</strong> This makes sure the fan performs at the driver's desired speed for long periods of time. It takes a 12V intake, proper routing to the fan's positive and negative pins, a MOSFET to pull the fan's negative pin to ground when the fan turns on, and diodes to protect that MOSFET from voltage spikes from the fan pins, plus any other components that add to the longevity and performance of the design. I run simulations where I can and check them against what the fan needs for max intensity (the max regulated voltage to supply comes from the fan's details).",
+        ],
+      },
+      {
+        title: "What could go wrong",
+        items: [
+          "The negative fan pin commonly generates voltage spikes, because a MOSFET engages and disengages it by pulling it to ground. Those spikes are a risk to the MOSFET, which is why the design has a diode that routes the spike to the positive pin of the fan.",
+        ],
+      },
+      {
+        title: "Regulations and integration",
+        items: [
+          "<strong>Reg 1.8, accessibility.</strong> Every PCB has to be reachable with the top shell open (someone 5'3\" can reach them from at least 1 metre of the sides of the car), so the fan board has to be easily accessible, near the cockpit area.",
+          "<strong>Reg 3.8, driver fan mounting.</strong> The driver fan (the same model used on Brightside) has to be reachable by the driver for on and off, so the board stays in the same relative location as on Brightside.",
+          "<strong>Reg 8.2.C.1, supplemental batteries.</strong> Supplemental, replaceable batteries are allowed to power driver ventilation fans (if used solely for that), so the fan board can run off a smaller, replaceable battery.",
+          "<strong>Electrical team's concern.</strong> That the PCB functions and can supply voltage to the fan at max intensity consistently.",
+        ],
+      },
+      {
+        title: "Open questions and next steps",
+        items: [
+          "Is there any longevity concern with removing the 555, the potentiometer, and the associated diodes for the timing resistor's charging and discharge, and replacing them with a direct connection to the MOSFET?",
+          "Next steps from the review: talk through the pros and cons of putting the safety components on this board versus another, look over the new smaller board's details (current draw), and get structures' input on making the switch on the fan PCB easy to reach.",
+        ],
+      },
+    ],
     model: "assets/models/pcb1.glb",
   },
 ];
