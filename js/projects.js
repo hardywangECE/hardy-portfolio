@@ -76,6 +76,17 @@ function renderProjects() {
                       <h4>${section.title}</h4>
                       ${section.intro ? `<p class="dd-intro">${section.intro}</p>` : ""}
                       <ul>${section.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+                      ${section.figures && section.figures.length
+                        ? `<div class="dd-figures">${section.figures
+                            .map(
+                              (fig) =>
+                                `<figure class="dd-figure">
+                                   <img src="${fig.src}" alt="${fig.caption}" loading="lazy" />
+                                   <figcaption>${fig.caption}</figcaption>
+                                 </figure>`
+                            )
+                            .join("")}</div>`
+                        : ""}
                     </section>`
                )
                .join("")}
@@ -149,13 +160,13 @@ function initImagePreview() {
   const previewImg = preview.querySelector("img");
 
   document.addEventListener("mouseover", (e) => {
-    const img = e.target.closest?.(".gallery-item img");
+    const img = e.target.closest?.(".gallery-item img, .dd-figure img");
     if (!img) return;
     previewImg.src = img.currentSrc || img.src;
     preview.classList.add("is-visible");
   });
   document.addEventListener("mouseout", (e) => {
-    const img = e.target.closest?.(".gallery-item img");
+    const img = e.target.closest?.(".gallery-item img, .dd-figure img");
     if (!img || img.contains(e.relatedTarget)) return;
     preview.classList.remove("is-visible");
   });
