@@ -65,8 +65,26 @@ function renderProjects() {
          </div>`
       : "";
 
-    const extra = layoutNotesHtml || galleryHtml
-      ? `<div class="project-extra">${layoutNotesHtml}${galleryHtml}</div>`
+    const deepDiveHtml = project.deepDive && project.deepDive.length
+      ? `<details class="deep-dive">
+           <summary>In-depth design write-up</summary>
+           <div class="deep-dive-body">
+             ${project.deepDive
+               .map(
+                 (section) =>
+                   `<section class="dd-section">
+                      <h4>${section.title}</h4>
+                      ${section.intro ? `<p class="dd-intro">${section.intro}</p>` : ""}
+                      <ul>${section.items.map((item) => `<li>${item}</li>`).join("")}</ul>
+                    </section>`
+               )
+               .join("")}
+           </div>
+         </details>`
+      : "";
+
+    const extra = layoutNotesHtml || galleryHtml || deepDiveHtml
+      ? `<div class="project-extra">${layoutNotesHtml}${galleryHtml}${deepDiveHtml}</div>`
       : "";
 
     const card = el(

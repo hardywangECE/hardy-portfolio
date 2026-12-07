@@ -99,6 +99,78 @@ export const projects = [
       { src: "assets/img/steering-wheel-assembly.webp", caption: "Hand-populating prototype boards." },
       { src: "assets/img/steering-wheel-populated.webp", caption: "Assembled and hand-soldered steering wheel board." },
     ],
+    // In-depth write-up shown in a dropdown on the project card. Drawn from the
+    // Rev 3.0 design review doc, design justifications, and reflection.
+    deepDive: [
+      {
+        title: "Scope",
+        items: [
+          "Ensure the board size and the layout of the buttons and switches are to the drivers' liking. The previous steering wheel was not ideal in terms of natural-feeling operation, because of how narrow the board was along with the input selection.",
+          "Proper input selection for intuitive feel and durability, especially the switches for cruise control and turn signal. The previous turn signal switch would constantly break, commonly when the driver was getting out of the car as fast as they could during scrutineering.",
+          "Add a double-digit hex display to act as a speedometer. The DRD sits somewhat behind and to the left of the wheel and can't be moved because of wiring and connector factors, so the display gives the driver a more natural secondary indication of speed.",
+          "Account for the switch from ST-Link to JTAG. It is more convenient for flashing, and lets us work from VS Code instead of STM32CubeIDE.",
+          "Third revision of the steering wheel, running from December to April (full bring-up and testing).",
+        ],
+      },
+      {
+        title: "Requirements and what could go wrong",
+        items: [
+          "The board has to fit its compartment, so the dimensions and shape come from the mechanical subteam (VDX), and all connectors are right angle.",
+          "No signals in an undefined state (neither steadily high nor low), so the microcontroller never gets confused.",
+          "All components must be mechanically strong, ideally through hole, because the board sees a lot of wear and tear.",
+          "Board height equal to or less than Rev 2.0, since a thick centre makes the wheel uncomfortable to operate and harder for VDX to case.",
+          "All components rated for the 80°C environment the board will see.",
+          "Regulations that touch the board: the horn is operated from the steering wheel, the driver needs hands-free push-to-talk communication, and the wheel needs easy-to-operate turn signals, horn, and other controls.",
+          "Physical movement: components need to be well soldered so nothing comes loose, and connectors and headers need to be well connected (tape or zip ties to keep them from moving).",
+          "STM32 damage: every pin has to be routed properly and suited for its power magnitude and purpose.",
+          "Communication protocols becoming dysfunctional: needs proper isolation, and sensitive signals routed so they get no interference from noisy areas.",
+          "Voltage spikes: proper use of capacitors and possibly other components. Power and ground test pins also can't sit next to each other.",
+        ],
+      },
+      {
+        title: "Buttons and switches",
+        intro: "For the most part I aimed for flatter, flush buttons, since that is what you find on most commercial cars and flush buttons may wear less than the previous ones that stuck out. I also tried to opt away from toggle switches because their long actuator is prone to frequent impacts. Everything was run past the previous drivers.",
+        items: [
+          "<strong>Turn signal.</strong> Chose the GRB258I01BB rocker (ON-OFF-ON). It was the rocker on STR Rev 1, and a large, solid rocker can take more trauma than a toggle. Mounted vertically on the back of the board, it flips up and down instead of reaching left and right, and a rear-facing part gets hit less often than a front-facing one. The drivers agreed: the toggle on a past car was fragile and broke twice, the slide switch was annoying for this, and the most important thing was not having to shift a hand to signal.",
+          "<strong>Horn, push-to-talk, next page.</strong> My top pick is the KS11R22CBD: a square button with a large body and a short actuator, in black, green, red, and yellow so each button can be its own colour and the driver can tell them apart. I compared it against the flush 1241.1108.7097 and 1241.1110.7097 family, which sit very low to the board, but the drivers preferred the larger, higher-sitting button because they want to feel the buttons, especially horn and next page.",
+          "<strong>Cruise control and regen.</strong> These are only touched a few times each shift, so I looked at smaller inputs out of common reach: the GPTS203211B button (thick body, wide base) and the SM0320102 slide switch (shorter, wider actuator, pinkish-red so its state is easy to see). Cruise control 'set' works off a change in the switch's state rather than the state it is in, and a latching switch resists accidental inputs better than a momentary one. The drivers preferred the slide switch: it is harder to accidentally press and easier to check what setting it is on.",
+        ],
+      },
+      {
+        title: "Circuit justifications",
+        items: [
+          "<strong>CAN.</strong> Moved from the MCP2551-I/SN (5V supply, single 120 ohm termination) to the TCAN332DR, which runs from 3V and uses split termination: two 60 ohm resistors with a capacitor to ground between them. The twisted pair has a characteristic impedance of 120 ohms, and it has to be terminated at the end node or the signal reflects back, which can show up as distortion and CAN errors. The capacitor gives common-mode noise a low-impedance path to ground, which improves EMI performance.",
+          "<strong>Horn isolation.</strong> An optocoupler (an LED and a phototransistor) communicates without an electrical connection, which prevents voltage spikes, inductive load noise, and ground loops. Isolation is required because the horn button interfaces with automotive-level signals. When the button is pressed, the LED lights the phototransistor, which pulls the collector to ground, and the MCU reads HORN_MCU low to mean the horn is active.",
+          "<strong>Power.</strong> A buck converter feeds an LDO (TLV75533, 500 mA, 0.238 V dropout at max current), with capacitor and inductor values taken from the datasheets. The inductor stores energy while the converter's switch is on and releases it when off, smoothing the output. Input capacitors stop noise propagating backwards and oppose dips on the 12V rail, and output capacitors manage ripple and keep the LDO from oscillating. The 3.3V and 5V rails each get a power indication LED.",
+          "<strong>Debounce.</strong> Every button and momentary switch goes through an RC filter. Without it the signal bounces on release and can be read as several inputs, so one click on the increment/decrement rocker could add multiple steps to the speed. The resistor limits how fast current flows, the capacitor resists sudden voltage changes, and the delay is set by t = R x C. After review I moved the filter capacitors as close as possible to the MCU pins.",
+          "<strong>MCU.</strong> 100 nF on each VDD pin for fast transients plus 10 µF of bulk on the 3.3V rail, to prevent glitches, resets, and ADC noise. An external 8 MHz crystal (CAN needs precise timing) that the STM32's PLL multiplies to the 72 MHz it is rated for, which is plenty for the GPIO, UART, and CAN work. A 0 ohm resistor on the clock leaves room to add a small resistor if the crystal causes EMI, or to debug a clock that won't start. The reset button is pulled high through 10k with 100 nF to debounce it, and boot headers pick between main flash and system memory.",
+          "<strong>Debug LED.</strong> Driven by an N-channel MOSFET, which switches faster with less voltage drop and less heat than a P-channel. The 1k limits the current into the gate and the 10k pull-down keeps the output deterministic.",
+          "<strong>Common values.</strong> 1k and 10k are good middle grounds (too low generates heat and wastes power, too high is noisy, slow, and sensitive to interference): 10k for pull-ups and pull-downs, 1k for gate resistors and signal protection. 0 ohm resistors allow flexibility and make debugging easier, for example measuring current or isolating a component. 100 nF is the go-to decoupling capacitor and 4.7 µF a good bulk value.",
+          "<strong>Supplemental battery voltage reader (removed).</strong> I selected the INA219 for this: it runs from 3.0 to 5.5V, measures up to 26V and current through a shunt, digitizes both with an integrated 12-bit ADC, and talks I2C so it wires straight to the STM32. It was removed from Rev 3.0 because the quick connect is only 8 positions and reading the supplemental battery would need its ground reference as well.",
+        ],
+      },
+      {
+        title: "Design review feedback that changed the board",
+        items: [
+          "Moved the mounting holes into the corners and the buttons farther from the rockers, so a button can be reworked with a heat gun without melting a rocker.",
+          "Connected the buck converter's ST pin to a GPIO to get extra diagnostic data on the power system for free.",
+          "Added test points (PTT_MCU, PTT_EN, I2C, IRQ), kept power rail test points from sitting next to each other, and added silkscreen labels for each signal on the 8-position connector.",
+          "Added notes beside the circuitry explaining what it does, such as whether an MCU pin reads high or low when a switch is pressed.",
+          "Replaced 1-position headers, which are much harder to solder, with combined headers.",
+          "Swapped the hex display to a common cathode part after the first one bought (common anode) didn't work, then fixed a swapped decimal point and digit select and rerouted.",
+          "Replaced an out-of-stock buck converter and changed a 500 ohm resistor to the more common 510 ohm.",
+        ],
+      },
+      {
+        title: "Issues and what I would do differently",
+        items: [
+          "<strong>Supplemental voltage reading.</strong> Beyond the connector limit, I would have gone faster if I had written the design justification for the voltage-reading IC as I went. Communicating my thought process earlier would also have caught mistakes in the schematic sooner.",
+          "<strong>Hex display speedometer.</strong> The requirement came in midway, once it was realized the DRD's position on the car would make it hard for drivers to consistently see their speed. It was a great addition, but routing took weeks to reach a somewhat clean iteration, still with a decent number of jumpers and signals hopping to the ground plane so the VDDA pour could reach the driver IC and its pull-up resistors. It improved my skills as a PCB designer, and showed me the value of multi-layer boards, which are far more efficient in time and EMI management.",
+          "<strong>Unspotted CAN schematic issue.</strong> A short between two headers in the CAN schematic tied CAN_H to the capacitor between them, which would have forced termination onto the STR with no flexibility to move to another board. It was caught right at the end, after the board was already ordered, and the order was put on hold. To prevent that, I need to be more careful and run more in-depth checks on every detail of the board, even when ordering is far away.",
+          "<strong>Next revision.</strong> Next up is combining the DRD with the STR and adding hand-controlled acceleration. With the routing hold-ups on Rev 3.0, I expect it to benefit from more layers, which are generally more effective for EMI management and organization. I also want to spend more time reading datasheets, since I missed details on a few ICs that affected how usable they were, and to write design justifications earlier so leads aren't left questioning what the board does.",
+        ],
+      },
+    ],
     model: "assets/models/steering-wheel.glb",
   },
   {
