@@ -45,10 +45,9 @@ export const experience = [
     location: "Toronto, ON",
     dates: "May 2026 – Present",
     bullets: [
-      "Took a two-layer RF sensor board from schematic through layout, fab, and bring-up, and wrote the ESP32 firmware that runs on it, including the I2C and SPI drivers.",
-      "Tuned the receiver's per-channel settle time from measured data and added a warm-up dwell to remove a first-sweep reading error, so every sweep is usable.",
-      "Built the data log to survive power loss and sped up uploads with batching so the backlog no longer grows.",
-      "Traced an ADC fault to an ADC and WiFi SoC resource conflict, fixed it in firmware, and avoided a board respin. Used VNA S-parameter measurements to develop the RF front end.",
+      "Wrote the ESP32 firmware for an RF sensor board that sweeps 101 channels and logs to microSD with an RTC timestamp, adding a 500 ms warm-up that fixed an 8 to 15 dB first-sweep error.",
+      "Made the node survive unattended field use with a watchdog, I2C bus recovery, a boot-loop safe mode and CRC-16 record checks, plus a serial PASS/FAIL self-test to verify each board at bring-up.",
+      "Took the board from schematic through layout, fab and SMT assembly (20 units via JLCPCB) and recovered a failed clock with a 0 ohm jumper rework instead of scrapping boards.",
     ],
   },
   {
@@ -57,8 +56,9 @@ export const experience = [
     location: "Vancouver, BC",
     dates: "Sept 2025 – Present",
     bullets: [
-      "One of ~8 engineers on the Power and Signals team. Designed the steering wheel board (7 driver inputs over CAN, UART, and I2C) from schematic to a race-ready unit, syncing weekly with mechanical and software subteams on connectors, mounting, and firmware interfaces.",
-      "Selected components against the team budget, tracked issues and action items on my board and teammates' boards, and hand assembled and bench validated prototype and final boards.",
+      "Own the steering wheel board (STM32F103, 7 driver inputs, CAN/UART/I2C) end to end on a team of about 8 engineers, delivering a race-ready Rev 3.0 unit including a 4-layer iteration.",
+      "Selected components against performance, availability and the team budget, keeping the BOM in line, then hand assembled and reworked prototypes between revisions.",
+      "Validated each board against system power and safety requirements in Altium design checks and bench tests, and synced weekly with the mechanical and software subteams on interfaces, keeping integration on track across the team of about 8.",
     ],
   },
   {
