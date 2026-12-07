@@ -29,80 +29,79 @@ function buildViewerControls(viewerInstance, hud) {
 }
 
 // ---------------------------------------------------------------------------
-// Project tabs: one tab per project, only the selected project's card shows.
+// Overview + detail views.
+// The page opens on a grid of project tiles (thumbnail, title, description,
+// date). Clicking a tile opens that project's full card; the URL hash
+// (#steering-wheel) tracks which one is open, so links and the back button work.
 // ---------------------------------------------------------------------------
-const tabItems = []; // { id, tab, panel }
-let tabBar = null;
+const panels = []; // { id, name, panel }
+let gridEl = null;
+let backEl = null;
+let sectionEl = null;
 
-function registerTab(project, card) {
+function registerProject(project, card) {
   const wrap = $("#projects-list");
-  if (!tabBar) {
-    tabBar = el("div", "project-tabs", "");
-    tabBar.setAttribute("role", "tablist");
-    tabBar.setAttribute("aria-label", "Projects");
-    wrap.before(tabBar);
-    tabBar.addEventListener("keydown", onTabKeydown);
+
+  if (!gridEl) {
+    sectionEl = wrap.closest("section");
+    gridEl = el("div", "project-grid", "");
+    backEl = el("a", "project-back", `<span aria-hidden="true">←</span> All projects`);
+    backEl.href = "projects.html";
+    backEl.addEventListener("click", (e) => {
+      e.preventDefault();
+      openProject(null);
+    });
+    wrap.before(backEl);
+    wrap.before(gridEl);
   }
 
-  const tab = el(
-    "button",
-    "project-tab",
-    `<span>${project.short || project.name}</span>${project.status ? `<span class="tab-status">${project.status}</span>` : ""}`
+  const tile = el(
+    "a",
+    "project-tile",
+    `<div class="tile-thumb">
+       ${project.thumb ? `<img src="${project.thumb}" alt="" loading="lazy"${project.thumbPosition ? ` style="object-position:${project.thumbPosition}"` : ""} />` : ""}
+       ${project.status ? `<span class="tile-status">${project.status}</span>` : ""}
+     </div>
+     <div class="tile-body">
+       <h3>${project.name}</h3>
+       <p class="tile-desc">${project.summary}</p>
+       <p class="tile-meta"><span>${project.dates || ""}</span><span class="tile-cta">View project <span aria-hidden="true">→</span></span></p>
+     </div>`
   );
-  tab.type = "button";
-  tab.id = `tab-${project.id}`;
-  tab.setAttribute("role", "tab");
-  tab.setAttribute("aria-controls", `project-${project.id}`);
-  tab.addEventListener("click", () => selectProject(project.id, { updateHash: true, keepInView: true }));
-  tabBar.appendChild(tab);
+  tile.href = `#${project.id}`;
+  tile.addEventListener("click", (e) => {
+    e.preventDefault();
+    openProject(project.id);
+  });
+  gridEl.appendChild(tile);
 
   card.id = `project-${project.id}`;
-  card.setAttribute("role", "tabpanel");
-  card.setAttribute("aria-labelledby", tab.id);
   card.hidden = true;
-
-  tabItems.push({ id: project.id, tab, panel: card });
+  panels.push({ id: project.id, name: project.name, panel: card });
 }
 
-function selectProject(id, { updateHash = false, keepInView = false } = {}) {
-  const target = tabItems.find((t) => t.id === id) || tabItems[0];
-  if (!target) return;
-
-  for (const item of tabItems) {
-    const active = item === target;
-    item.panel.hidden = !active;
-    item.tab.setAttribute("aria-selected", String(active));
-    item.tab.tabIndex = active ? 0 : -1;
-  }
-
-  if (updateHash) history.replaceState(null, "", `#${target.id}`);
-
-  // If the tab bar scrolled off the top (e.g. after reading a long write-up), bring it back.
-  if (keepInView && tabBar.getBoundingClientRect().top < 80) {
-    tabBar.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+function openProject(id) {
+  const url = id ? `#${id}` : location.pathname + location.search;
+  history.pushState(null, "", url);
+  route();
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
-function onTabKeydown(e) {
-  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
-  if (!keys.includes(e.key)) return;
-  e.preventDefault();
-  const current = tabItems.findIndex((t) => t.tab === document.activeElement);
-  let next = current < 0 ? 0 : current;
-  if (e.key === "ArrowRight") next = (current + 1) % tabItems.length;
-  if (e.key === "ArrowLeft") next = (current - 1 + tabItems.length) % tabItems.length;
-  if (e.key === "Home") next = 0;
-  if (e.key === "End") next = tabItems.length - 1;
-  tabItems[next].tab.focus();
-  selectProject(tabItems[next].id, { updateHash: true });
+function route() {
+  const id = decodeURIComponent(location.hash.replace(/^#/, ""));
+  const current = panels.find((p) => p.id === id) || null;
+
+  for (const p of panels) p.panel.hidden = p !== current;
+  gridEl.hidden = !!current;
+  backEl.hidden = !current;
+  sectionEl.dataset.view = current ? "detail" : "grid";
+  document.title = current ? `${current.name} — Hardy Wang` : "Projects — Hardy Wang";
 }
 
-function selectInitialProject() {
-  const fromHash = decodeURIComponent(location.hash.replace(/^#/, ""));
-  selectProject(fromHash);
-  window.addEventListener("hashchange", () =>
-    selectProject(decodeURIComponent(location.hash.replace(/^#/, "")))
-  );
+function initRouting() {
+  route();
+  window.addEventListener("hashchange", route);
+  window.addEventListener("popstate", route);
 }
 
 function renderProjects() {
@@ -187,7 +186,7 @@ function renderProjects() {
       "project-card reveal",
       `<div class="project-info">
          <h3>${project.name}</h3>
-         <p class="project-meta">${project.tool}${project.dates ? " · " + project.dates : ""}</p>
+         <p class="project-meta">${project.tool}${project.dates ? " · " + project.dates : ""}${project.status ? " · " + project.status : ""}</p>
          <p class="project-summary">${project.summary}</p>
          ${project.deepDive && project.deepDive.length
            ? `<button type="button" class="dd-jump"><span class="dd-jump-badge">Don't miss</span> Design justification &amp; in-depth write-up <span aria-hidden="true">↓</span></button>`
@@ -218,7 +217,7 @@ function renderProjects() {
     );
 
     wrap.appendChild(card);
-    registerTab(project, card);
+    registerProject(project, card);
 
     const jump = card.querySelector(".dd-jump");
     const deepDive = card.querySelector(".deep-dive");
@@ -278,6 +277,6 @@ function initImagePreview() {
 }
 
 renderProjects();
-selectInitialProject();
+initRouting();
 initImagePreview();
 initPage();

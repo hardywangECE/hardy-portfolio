@@ -78,10 +78,11 @@ export const projects = [
   {
     id: "radar-node",
     name: "Automotive mmWave Radar Node",
-    short: "mmWave Radar Node",
     status: "In progress",
+    thumb: "assets/img/radar-loop-bode.png",
+    thumbPosition: "center 28%",
     tool: "Altium Designer",
-    dates: "Oct 2026 – Present (in progress)",
+    dates: "Oct 2026 – Present",
     summary:
       "24 GHz FMCW radar perception node built around the BGT24MTR11, an ADF4159 PLL, and an STM32H743 with CAN-FD. Still in the design stage, with no boards built yet.",
     bullets: [
@@ -204,6 +205,7 @@ export const projects = [
   {
     id: "steering-wheel",
     name: "Steering Wheel PCB",
+    thumb: "assets/img/steering-wheel-populated.webp",
     tool: "Altium Designer",
     dates: "Dec 2025 – May 2026",
     summary:
@@ -329,6 +331,7 @@ export const projects = [
   {
     id: "enav",
     name: "eNav",
+    thumb: "assets/img/enav-bringup.webp",
     tool: "Altium Designer",
     dates: "May 2026 – Present",
     summary:
@@ -356,7 +359,7 @@ export const projects = [
   {
     id: "pcb1",
     name: "Driver Fan Controller Board",
-    short: "Fan Controller Board",
+    thumb: "assets/img/thumb-pcb1.webp",
     tool: "Altium Designer",
     dates: "",
     summary:
