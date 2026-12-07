@@ -78,6 +78,8 @@ export const projects = [
   {
     id: "radar-node",
     name: "Automotive mmWave Radar Node",
+    short: "mmWave Radar Node",
+    status: "In progress",
     tool: "Altium Designer",
     dates: "Oct 2026 – Present (in progress)",
     summary:
@@ -354,6 +356,7 @@ export const projects = [
   {
     id: "pcb1",
     name: "Driver Fan Controller Board",
+    short: "Fan Controller Board",
     tool: "Altium Designer",
     dates: "",
     summary:

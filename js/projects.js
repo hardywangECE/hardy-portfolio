@@ -28,6 +28,83 @@ function buildViewerControls(viewerInstance, hud) {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Project tabs: one tab per project, only the selected project's card shows.
+// ---------------------------------------------------------------------------
+const tabItems = []; // { id, tab, panel }
+let tabBar = null;
+
+function registerTab(project, card) {
+  const wrap = $("#projects-list");
+  if (!tabBar) {
+    tabBar = el("div", "project-tabs", "");
+    tabBar.setAttribute("role", "tablist");
+    tabBar.setAttribute("aria-label", "Projects");
+    wrap.before(tabBar);
+    tabBar.addEventListener("keydown", onTabKeydown);
+  }
+
+  const tab = el(
+    "button",
+    "project-tab",
+    `<span>${project.short || project.name}</span>${project.status ? `<span class="tab-status">${project.status}</span>` : ""}`
+  );
+  tab.type = "button";
+  tab.id = `tab-${project.id}`;
+  tab.setAttribute("role", "tab");
+  tab.setAttribute("aria-controls", `project-${project.id}`);
+  tab.addEventListener("click", () => selectProject(project.id, { updateHash: true, keepInView: true }));
+  tabBar.appendChild(tab);
+
+  card.id = `project-${project.id}`;
+  card.setAttribute("role", "tabpanel");
+  card.setAttribute("aria-labelledby", tab.id);
+  card.hidden = true;
+
+  tabItems.push({ id: project.id, tab, panel: card });
+}
+
+function selectProject(id, { updateHash = false, keepInView = false } = {}) {
+  const target = tabItems.find((t) => t.id === id) || tabItems[0];
+  if (!target) return;
+
+  for (const item of tabItems) {
+    const active = item === target;
+    item.panel.hidden = !active;
+    item.tab.setAttribute("aria-selected", String(active));
+    item.tab.tabIndex = active ? 0 : -1;
+  }
+
+  if (updateHash) history.replaceState(null, "", `#${target.id}`);
+
+  // If the tab bar scrolled off the top (e.g. after reading a long write-up), bring it back.
+  if (keepInView && tabBar.getBoundingClientRect().top < 80) {
+    tabBar.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function onTabKeydown(e) {
+  const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+  if (!keys.includes(e.key)) return;
+  e.preventDefault();
+  const current = tabItems.findIndex((t) => t.tab === document.activeElement);
+  let next = current < 0 ? 0 : current;
+  if (e.key === "ArrowRight") next = (current + 1) % tabItems.length;
+  if (e.key === "ArrowLeft") next = (current - 1 + tabItems.length) % tabItems.length;
+  if (e.key === "Home") next = 0;
+  if (e.key === "End") next = tabItems.length - 1;
+  tabItems[next].tab.focus();
+  selectProject(tabItems[next].id, { updateHash: true });
+}
+
+function selectInitialProject() {
+  const fromHash = decodeURIComponent(location.hash.replace(/^#/, ""));
+  selectProject(fromHash);
+  window.addEventListener("hashchange", () =>
+    selectProject(decodeURIComponent(location.hash.replace(/^#/, "")))
+  );
+}
+
 function renderProjects() {
   const wrap = $("#projects-list");
 
@@ -141,6 +218,7 @@ function renderProjects() {
     );
 
     wrap.appendChild(card);
+    registerTab(project, card);
 
     const jump = card.querySelector(".dd-jump");
     const deepDive = card.querySelector(".deep-dive");
@@ -200,5 +278,6 @@ function initImagePreview() {
 }
 
 renderProjects();
+selectInitialProject();
 initImagePreview();
 initPage();
