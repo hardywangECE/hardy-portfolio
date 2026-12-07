@@ -744,28 +744,66 @@ ul { margin: 0; padding: 0; list-style: none; }
   .deep-dive > summary { flex-direction: column; align-items: flex-start; }
 }
 
-/* Button in the project info column that jumps to the write-up */
+.dd-badge {
+  align-self: flex-start;
+  padding: 3px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--selection-text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Gentle attention pulse on the box until it has been opened */
+@keyframes dd-pulse {
+  0%, 100% { box-shadow: 0 0 0 4px var(--glow-softer), var(--card-shadow); }
+  50% { box-shadow: 0 0 0 9px var(--glow-soft), var(--card-shadow); }
+}
+.deep-dive:not([open]) { animation: dd-pulse 2.8s ease-in-out infinite; }
+@keyframes dd-ring {
+  0% { box-shadow: 0 0 0 0 var(--glow-soft); }
+  70%, 100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+/* Button high in the project info column that jumps to the write-up */
 .dd-jump {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 11px 20px;
-  border: 1.5px solid var(--accent);
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 4px 0 18px;
+  padding: 12px 22px;
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--glow-softer);
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-.dd-jump:hover {
   background: var(--accent);
   color: var(--selection-text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+  animation: dd-ring 2.4s ease-out infinite;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+.dd-jump-badge {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--selection-text);
+  color: var(--accent);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dd-jump:hover {
   transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .deep-dive:not([open]), .dd-jump { animation: none; }
 }
 .dd-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 

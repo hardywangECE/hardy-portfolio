@@ -69,8 +69,9 @@ function renderProjects() {
       ? `<details class="deep-dive">
            <summary>
              <span class="dd-summary-text">
-               <span class="dd-title">In-depth design write-up</span>
-               <span class="dd-sub">Design decisions, circuit justifications, bring-up test plan, and what I'd do differently</span>
+               <span class="dd-badge">Deep dive</span>
+               <span class="dd-title">Design justification &amp; in-depth write-up</span>
+               <span class="dd-sub">Why each switch, component, and circuit was chosen, plus the bring-up test plan and what I'd do differently</span>
              </span>
              <span class="dd-toggle" aria-hidden="true"></span>
            </summary>
@@ -111,12 +112,12 @@ function renderProjects() {
          <h3>${project.name}</h3>
          <p class="project-meta">${project.tool}${project.dates ? " · " + project.dates : ""}</p>
          <p class="project-summary">${project.summary}</p>
+         ${project.deepDive && project.deepDive.length
+           ? `<button type="button" class="dd-jump"><span class="dd-jump-badge">Don't miss</span> Design justification &amp; in-depth write-up <span aria-hidden="true">↓</span></button>`
+           : ""}
          <ul class="project-bullets">${bullets}</ul>
          <div class="tags">${tags}</div>
          ${future}
-         ${project.deepDive && project.deepDive.length
-           ? `<button type="button" class="dd-jump">Read the in-depth design write-up <span aria-hidden="true">↓</span></button>`
-           : ""}
        </div>
        <div class="project-viewer">
          <div class="viewer-canvas"></div>
