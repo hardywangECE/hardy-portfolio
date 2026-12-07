@@ -243,4 +243,128 @@ export const projects = [
     tags: ["Altium Designer", "Power Electronics", "Connector Design", "Bench Validation"],
     model: "assets/models/pcb1.glb",
   },
+  {
+    id: "radar-node",
+    name: "Automotive mmWave Radar Node",
+    tool: "Altium Designer",
+    dates: "Oct 2026 – Present (in progress)",
+    summary:
+      "24 GHz FMCW radar perception node built around the BGT24MTR11, an ADF4159 PLL, and an STM32H743 with CAN-FD. Still in the design stage, with no boards built yet.",
+    bullets: [
+      "Designing a 24 GHz FMCW radar node (BGT24MTR11, ADF4159 PLL, STM32H743, CAN-FD, 4-layer). Still in the design stage, with no boards built yet.",
+      "Designing the analog IF front end (high-pass, differential-to-single-ended gain, Sallen-Key anti-alias filter, ADC drive for simultaneous I/Q on the STM32H7), sized from the BGT24MTR11 datasheet limits and a 250 MHz / 200 µs chirp plan (about 8.3 kHz per metre).",
+      "Simulating the PLL loop filter to target 125 kHz bandwidth and 70° phase margin before layout, so the synthesizer is stable when hardware arrives.",
+    ],
+    tags: ["Altium Designer", "24 GHz FMCW", "STM32H743", "PLL Loop Filter", "LTspice"],
+    future:
+      "Once the first board is back: measure FINE's real gain and the charge pump's range to confirm the FINE and COARSE tuning choice, and finish the write-up on angle perception and bandwidth, chirp frequency, and timing.",
+    // Design justifications, written from my own notes while the board is still in design.
+    deepDive: [
+      {
+        title: "How the radar sees: range",
+        items: [
+          "A chirp (a signal whose frequency consistently increases) is sent out and received back, then it is filtered, digitized, and run through a Fourier transform. Each peak in the result is perceived as a different object, and how far along the graph the peak sits corresponds to how far away that object is.",
+          "<strong>The mixer.</strong> The difference between the TX and RX signals produces the IF signal for each object found. The farther the object, the longer the delay before the chirp arrives back, so the difference between TX and RX is bigger, the IF signal is higher in frequency, and it shows up as a later peak in the FFT. An object at distance d produces an IF frequency of 2dS / c, where S is the slope of the chirp.",
+          "<strong>Bandwidth and slope.</strong> Range resolution depends on the chirp bandwidth, d_res = c / 2B, so a larger bandwidth gives a finer range resolution. A steeper slope means less sampling time is required, but it pushes the IF frequencies higher, and the ADC sampling rate also limits the maximum range, so the slope and the ADC have to be chosen together.",
+          "<strong>The chirp plan.</strong> The current plan is a 250 MHz sweep over 200 µs, which gives about 8.3 kHz of IF per metre and a range resolution of c / 2B = 0.6 m.",
+        ],
+      },
+      {
+        title: "How the radar sees: velocity",
+        items: [
+          "Velocity is perceived through phasor differences. After the IF signals are processed (Fourier transform), each one contains a specific phasor angle.",
+          "These phasor angles act as snapshots. With the time between each snapshot and how far the phasor has moved, we can determine the object's velocity.",
+          "The limit is that there can only be a phasor difference of 180 degrees (pi) between each snapshot, which bottlenecks the velocity that can be measured.",
+          "To perceive multiple velocities at once we need a Doppler FFT. Each chirp's range FFT says where objects are. Across the frame, each object stays in roughly the same range bin, and its phasor there rotates by a constant Δφ per chirp. The Doppler FFT down that bin finds those rotation rates, and each one is a velocity.",
+        ],
+      },
+      {
+        title: "MCU power and clock",
+        items: [
+          "<strong>VCAP.</strong> The VCAP capacitors to ground stabilize the internal voltage step-down, done by an internal LDO from 3.3V to 1.2V for the chip's internal operations.",
+          "<strong>100 nF.</strong> These handle local decoupling of the high-frequency noise from the chip switching. They are the industry standard because they are a good compromise: small enough to have a high self-resonant frequency (the point where a capacitor starts acting like an inductor because of its parasitic inductance), which reaches into the MHz range that covers the majority of digital switching, while still holding enough charge to handle the local transient response.",
+          "<strong>µF capacitors.</strong> These handle the low-frequency noise, such as a component starting up or a jump in current draw.",
+          "<strong>Crystal load capacitance.</strong> The two crystal capacitors are in series, so the load capacitance is CL = (C1 x C2) / (C1 + C2) + C_stray. With C1 = C2 = C, that works out to C = 2 x (CL − C_stray). C_stray accounts for the parasitic capacitance of the traces, the IC pins, and the package (usually somewhere between 2 pF and 10 pF).",
+          "<strong>Why load capacitance matters.</strong> An oscillator never oscillates at its stated frequency on its own. It hits it at the manufacturer's given set up (the load capacitance), which corrects it to be exact. Without that you get slight mismatches that cause timing errors in clock-based processes later on in development. The crystal, its caps, and the ground return all have to sit in close proximity.",
+          "<strong>ESR.</strong> Equivalent series resistance comes from heat loss in the system or other forms of energy loss. It affects the crystal's ability to even oscillate, because the gain of the STM32 has to be enough to overcome the ESR of the circuit. A lower ESR also means lower temperatures, which matters because temperature can shift an oscillator off its frequency or age it faster: for a fixed power rating, a lower ESR lets the circuit take more current for the same power dissipation, so it heats up less.",
+        ],
+        figures: [
+          { src: "assets/img/radar-mcu-power.png", caption: "STM32H743 power: VCAP capacitors, 100 nF local decoupling, and the µF bulk capacitors." },
+          { src: "assets/img/radar-crystal.png", caption: "Crystal with its load capacitors, kept close together with the ground return." },
+        ],
+      },
+      {
+        title: "The radar module: VCO and PLL",
+        items: [
+          "The VCO's output frequency depends on voltage, set by its FINE and COARSE (central frequency) values. It uses a phase-locked loop (PLL) to monitor the VCO's current frequency against a reference and adjust those voltages so the VCO matches the reference.",
+          "The PLL modulates the FINE signal (the correctional signal for the VCO) and is external to our radar module.",
+          "<strong>Phase frequency detector (PFD).</strong> Compares the scaled-down reference with the VCO's frequency (also scaled down) and releases pulses that correlate to the correctional voltage.",
+          "<strong>Charge pump.</strong> Converts those pulses into current pulses.",
+          "<strong>Loop filter.</strong> Uses resistors and capacitors to smooth the signal into a fixed correctional voltage for the VCO.",
+          "For FMCW the flow mirrors what is explained above, except that the mixer between the incoming signal and the LO also produces differential I and Q signals, which are more effective for signal processing.",
+        ],
+        figures: [
+          { src: "assets/img/radar-pll-block.png", caption: "PLL: 25 MHz reference through the divider, PFD, charge pump, and loop filter into the VCO, with the divide-by-16 prescaler and N divider in the feedback path." },
+        ],
+      },
+      {
+        title: "The BGT24MTR11",
+        items: [
+          "<strong>Why have the option to tie COARSE and FINE together.</strong> Both pins tune the same VCO. In the split configuration, COARSE (driven by the MCU DAC) sets the rough operating point, and FINE (driven by the PLL's charge pump through the loop filter) performs the chirp and the corrections.",
+          "<strong>The risk of splitting them is temperature.</strong> The VCO drifts about −6 MHz/K, and self-heating adds up to about 150 MHz during warm-up. That moves the frequency window FINE can reach. If the voltage FINE needs falls outside what the charge pump can deliver, the PLL loses lock and the DAC code has to be re-trimmed in software. Whether that happens depends on FINE's real gain and the charge pump's range, which I will measure on the first board.",
+          "<strong>Tying them together</strong> lets the PLL drive both. One node then handles the set point, the drift correction, and the chirp, with no software re-trim. The combined gain is higher, so the same drift needs less voltage movement, and it matches the datasheet's characterisation (VF = VC). The cost is a higher VCO gain, so noise on the tuning node matters more and the loop filter has to be designed for it.",
+          "<strong>ANA filtering.</strong> A 1 kΩ series resistor and 100 nF to ground. The 100 nF gives solid noise filtering and acts as a charge reservoir for the ADC's sampling capacitor. Fast sampling isn't needed because this is a slow analog monitor.",
+          "<strong>What ANA is used for.</strong> Temperature monitoring: most useful for tracking drift if FINE and COARSE are run split, and still useful when tied for diagnostics and warm-up checks. Absolute accuracy is only ±15 K, so it is for watching changes. Indirect SPI check: the SPI is write-only, so changing the AMUX bits and seeing ANA change confirms the write landed. TX monitoring: confirms the transmitter is on and flags power drops, and the sensor needs two readings (output minus reference) subtracted.",
+          "<strong>ANA timing.</strong> τ = 1 kΩ x 100 nF = 0.1 ms (settled in about 0.5 ms). The pin can only sink a small current, so falling edges take longer (about 0.8 ms per volt, worst case). Wait 1 to 2 ms after changing AMUX before sampling, and average several samples.",
+        ],
+      },
+      {
+        title: "CAN transceiver",
+        items: [
+          "<strong>Split termination.</strong> It doesn't change anything in terms of impedance matching, since between CAN H and CAN L it is still 120 ohms. The differential signals are left unaffected, and CAN H and CAN L move in opposite directions so the midpoint doesn't move at all. The two 60 ohm resistors form a low pass filter with the middle capacitor to reduce common-mode noise (from nearby switching or a small timing difference between the differential pair).",
+          "<strong>Why 4.7 nF.</strong> With an equivalent resistance of 30 ohms (the two 60s in parallel), the cutoff frequency is f = 1 / (2π x 30 ohm x 4.7 nF), about 1.1 MHz. That sits just above the bit rate CAN would be set to (1 Mbps) and well below the high-frequency noise to filter out.",
+          "<strong>Choosing decoupling caps.</strong> The supply impedance needs to stay low enough at every frequency for the current the chip needs, so first I find the target impedance: Z_target = ΔV_allowed / ΔI_step (about 1.25 ohms here).",
+          "Next I find where the power supply (an LDO in this case) stops helping, since an LDO's control loop can only respond up to a certain bandwidth. Above that frequency, and because of the inductance of the traces, additional current has to come from capacitors sitting right at the chip. That is the cutoff frequency in decoupling terms: the point where the local caps take over supplying current.",
+          "Then I size the caps so they stay at or below Z_target from that frequency upward, using C ≥ 1 / (2π x f x Z_target). At 1 MHz that is C ≥ 127 nF, and at 100 kHz it is C ≥ 1.3 µF.",
+          "<strong>4.7 µF.</strong> It covers the lower frequencies, down to about 27 kHz at my target, which gives a comfortable margin over a 100 kHz LDO handoff.",
+          "<strong>100 nF.</strong> A real capacitor has some inductance, which makes it stop working above its self-resonant frequency (about 13 MHz for 100 nF). Smaller capacitors resonate higher, so the 100 nF handles the fastest edges and the 4.7 µF handles the slower, larger demand.",
+          "<strong>In short:</strong> every capacitor is just trying to supply the right current at the right impedance without a large voltage droop. The 4.7 µF handles the lower frequencies but has a ceiling on the high-frequency end because of its self-inductance, so the 100 nF is there to handle the high frequencies, since it has a higher resonant frequency.",
+        ],
+        figures: [
+          { src: "assets/img/radar-can.png", caption: "TCAN332DR with split termination (two 60 ohm resistors and 4.7 nF) and its 100 nF and 4.7 µF decoupling." },
+        ],
+      },
+      {
+        title: "PLL chip level translators",
+        items: [
+          "<strong>Why they are needed.</strong> The PLL chip operates on 1.8V digital logic while the BGT and the STM32 use 3.3V, and the STM32 would damage the PLL chip just by sending it data.",
+          "<strong>OE is pulled up.</strong> During the board's power-up stage I want all the communication lines isolated until each chip is able to send out proper signals.",
+          "<strong>Pull-down resistors on each translated line</strong> prevent malfunctions from floating values. CE (chip enable) could power up the PLL with unprogrammed registers and engage the charge pump output, sending random values to the BGT. LE (load enable) could latch garbage values into any of the 8 registers on the PLL chip.",
+          "<strong>Why 100k.</strong> The current requirements are negligible for each chip's pins, and less current drawn means less drain on the battery.",
+        ],
+        figures: [
+          { src: "assets/img/radar-level-translators.png", caption: "3.3V to 1.8V level translators between the STM32 and the PLL, with pull-downs on each data line." },
+        ],
+      },
+      {
+        title: "Loop filter",
+        items: [
+          "The loop filter's job is to take the current pulses from the charge pump and smooth them into a steady voltage, at an acceptable phase (input to output), for the VCO. The VCO behaves as an integrator of control voltage into phase.",
+          "The filter is a series resistor (R1) and capacitor (C1) to ground, plus another branch with a capacitor (C2) to ground.",
+          "<strong>C1, the integrator.</strong> It accumulates current from the charge pump into a DC voltage, which makes this a type 2 PLL with zero phase error for a frequency step (a type 1 leaves a constant phase error with each frequency step). Since it is an integrator, it also lags the phase by 90 degrees, and that is a problem: the VCO is also an integrator, so the net lag would reach 180 degrees. That inverts the signal, so the PFD's negative feedback turns into positive feedback and the loop oscillates.",
+          "<strong>R1, the zero (lead compensator).</strong> It adds a zero to the circuit's transfer function. It has some properties of a differentiator, but it is not one. At high frequencies it cancels out much of the integration capacitor's lag (but not fully), so there is no inverted phase at the crossover point (gain of 1, 0 dB, the unity point) and the loop is stable. This increases the phase margin, the gap between the 180 degree lag limit and the cumulative lag.",
+          "<strong>C2.</strong> It shunts the 40 MHz current pulses to ground, so the ripple doesn't modulate the VCO and create spurs. It adds a pole, which steepens the loop gain from −20 to −40 dB/dec and adds some lag, so the pole must sit well above the crossover (ours is at about 600 kHz). R1, C1, and C2 plus the VCO make a third-order, type 2 loop. Without C2 it would be second-order.",
+          "<strong>Where the margin comes from.</strong> At the 125 kHz crossover the VCO and C1 each add 90 degrees of lag, R1 gives back about 81, and C2 adds about 12, for roughly 110 degrees of total lag. That leaves a 70 degree phase margin.",
+          "<strong>Why several lines are plotted.</strong> I was uncertain about the exact gain of the VCO, because the datasheet only lists the max gain. Since I modeled the whole range of gains, I know the loop stays robust whatever the gain turns out to be.",
+          "<strong>The LTspice model.</strong> Ve is the PFD output. Bcpo is the charge pump (phase error in, average current out). C2o smooths the 40 MHz ripple and adds the pole at about 608 kHz. Rpo is the internal pull-up resistor, a small DC load that gives the low-frequency phase lift at around 41 Hz. R1o is R1 on the board and creates the zero (phase lead) that gives the phase margin. C1o is C1 on the board, the integrator that gives zero steady-state phase error (type 2) and 90 degrees of lag. Bvco is the BGT VCO, divider, and PLL N divider (tuning voltage in, phase at the PFD out, with Kv / N as the scale factor). Cto and Rto only assist the model: Cto integrates the current to supply the 1/s of the VCO, and Rto gives a DC path so the integrator node is not floating.",
+        ],
+        figures: [
+          { src: "assets/img/radar-loop-bode.png", caption: "Loop gain and phase: 125 kHz crossover with a 70° phase margin." },
+          { src: "assets/img/radar-loop-lag.png", caption: "Where the lag comes from at the crossover: the VCO, C1, R1, and the C2 pole." },
+          { src: "assets/img/radar-ltspice-bode.png", caption: "LTspice Bode plot of the loop filter." },
+          { src: "assets/img/radar-ltspice-model.png", caption: "LTspice model of the loop: PFD, charge pump, C2, R1, C1, and the VCO." },
+        ],
+      },
+    ],
+  },
 ];

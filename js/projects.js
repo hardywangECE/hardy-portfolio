@@ -119,17 +119,24 @@ function renderProjects() {
          <div class="tags">${tags}</div>
          ${future}
        </div>
-       <div class="project-viewer">
-         <div class="viewer-canvas"></div>
-         <div class="viewer-hud">
-           <span class="viewer-status" data-state="idle">Scroll to load the 3D model</span>
-           <div class="viewer-toolbar">
-             <button data-action="reset" title="Reset view">Reset</button>
-             <button data-action="rotate" title="Toggle auto-rotate">Rotate</button>
-             <button data-action="fullscreen" title="Fullscreen">⤢</button>
-           </div>
-         </div>
-       </div>
+       ${project.model
+         ? `<div class="project-viewer">
+              <div class="viewer-canvas"></div>
+              <div class="viewer-hud">
+                <span class="viewer-status" data-state="idle">Scroll to load the 3D model</span>
+                <div class="viewer-toolbar">
+                  <button data-action="reset" title="Reset view">Reset</button>
+                  <button data-action="rotate" title="Toggle auto-rotate">Rotate</button>
+                  <button data-action="fullscreen" title="Fullscreen">⤢</button>
+                </div>
+              </div>
+            </div>`
+         : `<div class="project-viewer project-viewer-pending">
+              <div class="pending-note">
+                <strong>Interactive 3D model coming soon</strong>
+                <span>The board is still in the design stage. Its 3D view will go here once it's laid out.</span>
+              </div>
+            </div>`}
        ${extra}`
     );
 

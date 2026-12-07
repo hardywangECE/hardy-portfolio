@@ -572,6 +572,21 @@ ul { margin: 0; padding: 0; list-style: none; }
   overflow: hidden;
 }
 
+.project-viewer-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+}
+.pending-note { display: flex; flex-direction: column; gap: 10px; max-width: 300px; }
+.pending-note strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--text);
+}
+.pending-note span { font-size: 0.9rem; color: var(--text-dim); line-height: 1.5; }
+
 .viewer-canvas { position: absolute; inset: 0; cursor: grab; }
 .viewer-canvas:active { cursor: grabbing; }
 
