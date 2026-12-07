@@ -676,7 +676,37 @@ ul { margin: 0; padding: 0; list-style: none; }
   height: 200px;
   object-fit: cover;
   background: var(--bg-panel-alt);
+  cursor: zoom-in;
+  transition: transform 0.35s ease;
 }
+.gallery-item:hover img { transform: scale(1.04); }
+
+/* Full-size popup shown while hovering a gallery image */
+.image-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vh 4vw;
+  pointer-events: none;
+  opacity: 0;
+  background: rgba(20, 16, 14, 0.45);
+  transition: opacity 0.2s ease;
+}
+.image-preview.is-visible { opacity: 1; }
+.image-preview img {
+  max-width: min(92vw, 1100px);
+  max-height: 88vh;
+  border-radius: var(--radius);
+  border: 4px solid var(--bg-panel);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+  background: var(--bg-panel);
+  transform: scale(0.94);
+  transition: transform 0.25s ease;
+}
+.image-preview.is-visible img { transform: scale(1); }
 .gallery-item figcaption {
   padding: 12px 14px;
   font-size: 0.82rem;

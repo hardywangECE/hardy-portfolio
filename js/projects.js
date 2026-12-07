@@ -119,5 +119,31 @@ function renderProjects() {
   }
 }
 
+// Hover preview: the gallery thumbnails are cropped, so hovering one pops up
+// the full, uncropped image in the middle of the screen. Pointer-only; touch
+// devices have no hover, so they keep the plain thumbnails.
+function initImagePreview() {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+
+  const preview = el("div", "image-preview", `<img alt="" />`);
+  preview.setAttribute("aria-hidden", "true");
+  document.body.appendChild(preview);
+  const previewImg = preview.querySelector("img");
+
+  document.addEventListener("mouseover", (e) => {
+    const img = e.target.closest?.(".gallery-item img");
+    if (!img) return;
+    previewImg.src = img.currentSrc || img.src;
+    preview.classList.add("is-visible");
+  });
+  document.addEventListener("mouseout", (e) => {
+    const img = e.target.closest?.(".gallery-item img");
+    if (!img || img.contains(e.relatedTarget)) return;
+    preview.classList.remove("is-visible");
+  });
+  window.addEventListener("scroll", () => preview.classList.remove("is-visible"), { passive: true });
+}
+
 renderProjects();
+initImagePreview();
 initPage();
