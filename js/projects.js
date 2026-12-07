@@ -67,7 +67,13 @@ function renderProjects() {
 
     const deepDiveHtml = project.deepDive && project.deepDive.length
       ? `<details class="deep-dive">
-           <summary>In-depth design write-up</summary>
+           <summary>
+             <span class="dd-summary-text">
+               <span class="dd-title">In-depth design write-up</span>
+               <span class="dd-sub">Design decisions, circuit justifications, bring-up test plan, and what I'd do differently</span>
+             </span>
+             <span class="dd-toggle" aria-hidden="true"></span>
+           </summary>
            <div class="deep-dive-body">
              ${project.deepDive
                .map(
@@ -95,7 +101,7 @@ function renderProjects() {
       : "";
 
     const extra = layoutNotesHtml || galleryHtml || deepDiveHtml
-      ? `<div class="project-extra">${layoutNotesHtml}${galleryHtml}${deepDiveHtml}</div>`
+      ? `<div class="project-extra">${deepDiveHtml}${layoutNotesHtml}${galleryHtml}</div>`
       : "";
 
     const card = el(
@@ -108,6 +114,9 @@ function renderProjects() {
          <ul class="project-bullets">${bullets}</ul>
          <div class="tags">${tags}</div>
          ${future}
+         ${project.deepDive && project.deepDive.length
+           ? `<button type="button" class="dd-jump">Read the in-depth design write-up <span aria-hidden="true">↓</span></button>`
+           : ""}
        </div>
        <div class="project-viewer">
          <div class="viewer-canvas"></div>
@@ -124,6 +133,15 @@ function renderProjects() {
     );
 
     wrap.appendChild(card);
+
+    const jump = card.querySelector(".dd-jump");
+    const deepDive = card.querySelector(".deep-dive");
+    if (jump && deepDive) {
+      jump.addEventListener("click", () => {
+        deepDive.open = true;
+        deepDive.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
 
     if (!project.model) continue;
 
