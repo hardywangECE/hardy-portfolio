@@ -142,15 +142,11 @@ function renderProjects() {
       : "";
 
     const deepDiveHtml = project.deepDive && project.deepDive.length
-      ? `<details class="deep-dive">
-           <summary>
-             <span class="dd-summary-text">
-               <span class="dd-badge">Deep dive</span>
-               <span class="dd-title">Design justification &amp; in-depth write-up</span>
-               <span class="dd-sub">Why each switch, component, and circuit was chosen, plus the bring-up test plan and what I'd do differently</span>
-             </span>
-             <span class="dd-toggle" aria-hidden="true"></span>
-           </summary>
+      ? `<section class="deep-dive">
+           <header class="dd-header">
+             <span class="dd-badge">Deep dive</span>
+             <h3 class="dd-title">Design justification &amp; in-depth write-up</h3>
+           </header>
            <div class="deep-dive-body">
              ${project.deepDive
                .map(
@@ -174,7 +170,7 @@ function renderProjects() {
                )
                .join("")}
            </div>
-         </details>`
+         </section>`
       : "";
 
     const extra = layoutNotesHtml || galleryHtml || deepDiveHtml
@@ -188,9 +184,6 @@ function renderProjects() {
          <h3>${project.name}</h3>
          <p class="project-meta">${project.tool}${project.dates ? " · " + project.dates : ""}${project.status ? " · " + project.status : ""}</p>
          <p class="project-summary">${project.summary}</p>
-         ${project.deepDive && project.deepDive.length
-           ? `<button type="button" class="dd-jump"><span class="dd-jump-badge">Don't miss</span> Design justification &amp; in-depth write-up <span aria-hidden="true">↓</span></button>`
-           : ""}
          <ul class="project-bullets">${bullets}</ul>
          <div class="tags">${tags}</div>
          ${future}
@@ -218,15 +211,6 @@ function renderProjects() {
 
     wrap.appendChild(card);
     registerProject(project, card);
-
-    const jump = card.querySelector(".dd-jump");
-    const deepDive = card.querySelector(".deep-dive");
-    if (jump && deepDive) {
-      jump.addEventListener("click", () => {
-        deepDive.open = true;
-        deepDive.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
 
     if (!project.model) continue;
 

@@ -817,69 +817,26 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 .gallery-item:hover img { transform: scale(1.04); }
 
-/* In-depth write-up dropdown */
+/* In-depth design write-up (always visible) */
 .deep-dive {
   border: 1.5px solid var(--accent);
   border-radius: var(--radius);
   background: linear-gradient(135deg, var(--glow-soft), var(--glow-softer) 55%, transparent), var(--bg-panel-alt);
   box-shadow: 0 0 0 4px var(--glow-softer), var(--card-shadow);
 }
-.deep-dive { scroll-margin-top: 90px; }
-.deep-dive > summary {
+.dd-header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  cursor: pointer;
-  list-style: none;
-  border-radius: var(--radius);
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px 4px;
 }
-.deep-dive > summary::-webkit-details-marker { display: none; }
-.dd-summary-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dd-title {
+  margin: 0;
   color: var(--text);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
 }
-.dd-sub {
-  color: var(--text-dim);
-  font-size: 0.88rem;
-  line-height: 1.45;
-}
-.dd-toggle {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--selection-text);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.9rem;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-.dd-toggle::before { content: "Read it"; }
-.deep-dive[open] .dd-toggle::before { content: "Hide"; }
-.dd-toggle::after {
-  content: "";
-  width: 7px;
-  height: 7px;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg) translateY(-2px);
-  transition: transform 0.25s ease;
-}
-.deep-dive[open] .dd-toggle::after { transform: rotate(225deg) translate(-2px, 0); }
-.deep-dive > summary:hover .dd-toggle { transform: translateY(-1px); filter: brightness(1.06); }
-.deep-dive > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@media (max-width: 560px) {
-  .deep-dive > summary { flex-direction: column; align-items: flex-start; }
-}
-
 .dd-badge {
   align-self: flex-start;
   padding: 3px 11px;
@@ -892,62 +849,11 @@ ul { margin: 0; padding: 0; list-style: none; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-
-/* Gentle attention pulse on the box until it has been opened */
-@keyframes dd-pulse {
-  0%, 100% { box-shadow: 0 0 0 4px var(--glow-softer), var(--card-shadow); }
-  50% { box-shadow: 0 0 0 9px var(--glow-soft), var(--card-shadow); }
-}
-.deep-dive:not([open]) { animation: dd-pulse 2.8s ease-in-out infinite; }
-@keyframes dd-ring {
-  0% { box-shadow: 0 0 0 0 var(--glow-soft); }
-  70%, 100% { box-shadow: 0 0 0 12px transparent; }
-}
-
-/* Button high in the project info column that jumps to the write-up */
-.dd-jump {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-  margin: 4px 0 18px;
-  padding: 12px 22px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--selection-text);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 0.95rem;
-  text-align: left;
-  cursor: pointer;
-  animation: dd-ring 2.4s ease-out infinite;
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-.dd-jump-badge {
-  padding: 2px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--selection-text);
-  color: var(--accent);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.dd-jump:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.06);
-}
-@media (prefers-reduced-motion: reduce) {
-  .deep-dive:not([open]), .dd-jump { animation: none; }
-}
-.dd-jump:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
 .deep-dive-body {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  padding: 6px 22px 26px;
+  padding: 18px 24px 26px;
 }
 .dd-section h4 {
   margin: 0 0 12px;
