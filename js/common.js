@@ -100,7 +100,10 @@ function initReveal() {
         }
       });
     },
-    { threshold: 0.12 }
+    // threshold 0 (any pixel visible) rather than a % of the element: very tall
+    // elements (long project write-ups on a phone) can never reach a % threshold
+    // and would stay invisible forever.
+    { threshold: 0, rootMargin: "0px 0px -8% 0px" }
   );
   document.querySelectorAll(".reveal").forEach((elm) => revealObserver.observe(elm));
 }
